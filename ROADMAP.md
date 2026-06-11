@@ -1,5 +1,32 @@
 # Rumman Roadmap
 
+## Phase I1: Infrastructure Foundation 🚧
+> Jambu — Podman compose (dev) + native scripts (prod).
+> Lemon — Service orchestrator rewrite, no Docker dependency.
+> See: `rumman-infra-logging` skill for architecture details.
+
+| ID | Task | Project | Status |
+|----|------|---------|--------|
+| I1-1 | Compose + config (PG, Minio, NATS, Loki, Grafana, Vector) | Jambu | ⬜ |
+| I1-2 | Dev start script + OS detection lib | Jambu | ⬜ |
+| I1-3 | Prod native install scripts (6 services) | Jambu | ⬜ |
+| I1-4 | Lemon orchestrator implementation (up/down/status/setup) | Lemon | ⬜ |
+| I1-5 | Bersihkan Docker reference dari Lemon README | Lemon | ⬜ |
+
+## Phase I2: Log Gateway & Observability ⬜
+> Duku — Hono+Bun log gateway with strict redaction.
+> Configurable shipper (NATS to two-VPS, Loki to single-node, none for dev).
+
+| ID | Task | Project | Status |
+|----|------|---------|--------|
+| I2-1 | Duku service: POST /logs, SQLite, redaction engine | Duku | ⬜ |
+| I2-2 | Configurable shipper (NATS/Loki/none via env) | Duku | ⬜ |
+| I2-3 | Log client helpers (1 file per Python/Go/Rust/TS) | Shared | ⬜ |
+| I2-4 | Orange pilot integration + E2E verify | Orange | ⬜ |
+| I2-5 | Salak + Lime log client integration | Salak, Lime | ⬜ |
+| I2-6 | Mangosteen + Granate + Pome log client | Multi | ⬜ |
+| I2-7 | Pome dashboard: Duku query viewer | Pome | ⬜ |
+
 ## Phase 0: Pricing Foundation ✅
 | ID | Task | Service | Status |
 |----|------|---------|--------|
