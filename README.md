@@ -1,204 +1,172 @@
-# Rumman (رُمَّان) — Polyglot Modular Enterprise Platform
+# Rumman (رُمَّان) — Ekosistem ERP Modular
 
-**API-first, polyglot microservices. Pick only what you need.**
+Kumpulan service independen: satu domain, satu database, satu pemilik data. Komunikasi lewat **REST** (sinkron) dan **event NATS JetStream** (asinkron). Tidak ada monolith, tidak ada frontend yang dipaksakan.
 
-Rumman is a modular enterprise platform built as independent polyglot services — each service owns its database, its language, and its domain. No monolith. No vendor lock-in. No forced frontend.
+> Nama internal memakai nama buah. Nama platform: **Rumman**.
 
-> "Don't like our frontend? Replace it. The APIs are open."
-
-Internally, services are named after fruits (hence "Pomegranate Ecosystem"). Externally: **Rumman**.
+**Baca dulu:**
+- [Premis & keputusan arsitektur (#3)](https://github.com/wandyirawan/rumman/issues/3)
+- [Peta kerja + critical path (#6)](https://github.com/wandyirawan/rumman/issues/6)
+- [Procurement (P2P) wajib (#5)](https://github.com/wandyirawan/rumman/issues/5)
 
 ---
 
-## Architecture
+## Prinsip
+
+1. **Dokumen → event → jurnal.** Jurnal adalah **output akhir hari**, bukan input. Tidak ada jurnal tanpa dokumen (PO, GR, invoice, order); tidak ada movement tanpa dokumen sumber.
+2. **Satu domain, satu pemilik.** Service lain membaca lewat API/event, bukan query ke DB orang.
+3. **Salak = kuantitas, Lime = uang.** Salak tidak menyimpan harga; Lime yang menghitung nilai persediaan (moving average) dan menulis jurnal.
+4. **Katalog ≠ stok.** Granate pemilik product/variant; Salak pemilik `sku → stock`. Keduanya bertemu lewat SKU (immutable).
+5. **Append-only.** Koreksi = movement/jurnal pembalik, bukan `DELETE`.
+6. **Fail-closed.** Env wajib kosong = mati di boot. Route tak terdaftar = tertutup.
+7. **SQL tangan + `sqlx` macro.** Tanpa ORM, tanpa query yang dirakit runtime.
+8. **Kontrak event v0.** Topik `rumman.<domain>.<event>`, envelope `{event_id, occurred_at, producer, data}` — bentuk tidak berubah; penambahan hanya di `data`.
+
+---
+
+## Arsitektur
 
 ```
-┌─────────────────────────────────────────────────┐
-│              [Your Frontend]                     │
-│         React / Vue / Svelte / Mobile            │
-└────────────┬────────────┬────────────┬───────────┘
-             │            │            │
-      ┌──────▼──────┐ ┌──▼───┐ ┌──────▼──────┐
-      │ Mangosteen  │ │ Salak│ │   Granate   │
-      │ (Go/Fiber)  │ │(Py)  │ │ (Rust/Axum) │
-      │   Auth/IAM  │ │Inv.  │ │    CMS      │
-      └─────────────┘ └──┬───┘ └─────────────┘
-                         │
-      ┌─────────────┐ ┌──▼───┐ ┌─────────────┐
-      │   Orange    │ │ Lime │ │   Kelapa    │
-      │ (Python)    │ │(Py)  │ │(Elixir/Phoen│
-      │   Sales     │ │Acc.  │ │  E-commerce │
-      └─────────────┘ └──────┘ └─────────────┘
-             │            │
-             └─────┬──────┘
-              ┌────▼────┐
-              │  Lemon  │  ← Orchestrator
-              │  (Py)   │     `lemon dev`
-              └─────────┘
+        Pome (backoffice) · Duwet (TUI gudang) · frontend lain
+                              │ REST + JWT
+        ┌─────────────────────┼──────────────────────┐
+        ▼                     ▼                      ▼
+     orange                belimbing              granate
+   (sales/O2C)          (procurement/P2P)        (katalog)
+        │                     │                      │
+        │                     ▼                      │
+        │                  salak ◄───────────────────┘
+        │               (kuantitas)                  SKU
+        │                     │
+        └──────────┬──────────┘
+                   ▼
+          NATS JetStream (jambu)
+                   │  rumman.sales.* · rumman.inventory.*
+                   │  rumman.procurement.* · rumman.catalog.*
+                   ▼
+                 lime (jurnal, satu-satunya)
 ```
 
-Each service is independently deployable, owns its own database, and communicates via REST APIs authenticated through Mangosteen (universal IAM).
+Auth: semua service memverifikasi JWT dari **sanca** (JWKS, `aud` = slug app).
 
 ---
 
-## Services
+## Service
 
-| Service | Language | Domain | Port | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| **Mangosteen** | Go (Fiber) | Authentication & IAM | 4000 | ✅ Ready |
-| **Salak** | Python (FastAPI + Granian) | Product Catalog & Inventory | 8000 | ✅ Ready |
-| **Orange** | Python (FastAPI + Granian) | Sales Orders, Invoicing | 8001 | 🚧 Active |
-| **Lime** | Python (FastAPI + Granian) | Accounting & Ledger | 8003 | 🚧 Active |
-| **Granate** | Rust (Axum) | CMS, SEO, Object Storage (Minio) | 8002 | ✅ Ready |
-| **Pome** | TypeScript (Bun + Elysia + HTMX) | Backoffice Dashboard | 4021 | ✅ Ready |
-| **Duwet** | Rust (Ratatui) | Warehouse TUI Client | — | ✅ Ready |
-| **Lemon** | Python (CLI) | Service Orchestrator | — | 🚧 Active |
-| **Kelapa** | Elixir (Phoenix + Elm) | E-commerce Storefront | TBD | 🔜 In Progress |
+| Service | Domain | Stack | Status |
+| :--- | :--- | :--- | :--- |
+| **sanca** | IAM: user, app, JWT/JWKS, console admin | Rust (axum + sqlx + askama) | ✅ |
+| **salak** | Inventory: `sku → stock`, movement, outbox event | Rust (axum + sqlx) | ✅ |
+| **lime** | Finance: ledger, COA, posting, laporan | Rust | 🚧 scaffold |
+| **orange** | Sales: order, invoice, promo | Rust | 🚧 scaffold |
+| **belimbing** | Procurement: PO, GR, supplier invoice, payment | Rust | 🆕 desain |
+| **granate** | Katalog: product/variant master, media | Rust | 🚧 |
+| **pomace** | Kit: auth, config, telemetry, redaction, envelope event | Rust | 🚧 pre-1.0 |
+| **jambu** | Infra: NATS JetStream, Loki/Alloy, compose dev | — | ✅ dev |
+| **pome** | Backoffice dashboard | TypeScript | 🚧 |
+| **duwet-ref** | Referensi TUI gudang (arsip) | Rust | 📦 |
+| **duku-ref** | Referensi log gateway (arsip) | TypeScript | 📦 |
 
-### Deployment Tiers
+`duwet-ref`/`duku-ref` = referensi historis, bukan bagian stack aktif.
 
+---
+
+## Alur data
+
+**Beli (O2C ↔ P2P):**
 ```
-Minimal:     Mangosteen + Salak                     (auth + inventory)
-Standard:    Mangosteen + Salak + Orange            (+ sales tracking)
-Complete:    Mangosteen + Salak + Orange + Lime     (+ accounting)
-Frontend:    + Pome                                  (backoffice dashboard)
-E-commerce:  + Kelapa                                (storefront)
+belimbing: PO → GR → supplier invoice → payment
+   GR            → salak   : movement in (reference = gr_id)
+   GR            → lime    : Dr Persediaan / Cr GR-IR
+   invoice       → lime    : Dr GR-IR / Cr Utang Usaha (+ PPN Masukan)
+   payment       → lime    : Dr Utang / Cr Kas-Bank
+```
+
+**Jual:**
+```
+orange: order → invoice
+   rumman.sales.* → lime  : AR, revenue, HPP (dari cost layer)
+   stok keluar    → salak : movement out
+```
+
+**Stok:**
+```
+salak: rumman.inventory.stock.changed (qty-only + reference dokumen)
+   → lime: Dr HPP / Cr Persediaan (moving average saat itu)
+```
+
+**Katalog:**
+```
+granate: rumman.catalog.product.created/updated
+   → salak: cache SKU (bukan product master)
 ```
 
 ---
 
-## Domain Boundaries
+## Kontrak event
 
-### Inventory (Salak)
-- Single source of truth: stock qty, COGS, stock movements
-- Does NOT know about customers, selling prices, or money
-- Database triggers for ACID stock consistency
+| Topik | Producer | Konsumen |
+| :--- | :--- | :--- |
+| `rumman.catalog.*` | granate | salak |
+| `rumman.inventory.stock.changed` | salak | lime |
+| `rumman.sales.*` | orange | lime, salak (reservasi) |
+| `rumman.procurement.*` | belimbing | salak, lime |
+| `rumman.finance.*` | lime | konsumen laporan |
 
-### Sales (Orange)
-- Order lifecycle: pending → confirmed → invoiced → paid → delivered
-- Multi-channel: POS, ecommerce, B2B
-- Delegates stock reservation to Salak
-- Sends invoices to Lime (Accounting)
-- Does NOT create accounting journals — delegates to Lime
-
-### Accounting (Lime)
-- Double-entry bookkeeping (debit = credit)
-- Pre-configured Chart of Accounts for Indonesian UMKM
-- Revenue + PPh Final (0.5%) auto-journaling
-- Profit & Loss reports
-- Idempotent — won't double-book the same invoice
-
-### Pricing Boundary
-- **Salak stores COGS** — harga pokok perolehan
-- **Orange stores selling prices** — harga jual, per-channel overrides, diskon
-- Sales validates selling_price >= COGS (block by default, override for clearance)
-
-### Corrections
-All append-only. Never DELETE transactions:
-- Stock adjustments: `stock_movements` with type=adjustment
-- Sales corrections: reversal orders, not row deletion
-- Accounting: adjustment journal entries
+Stream: `RUMMAN_CATALOG`, `RUMMAN_INVENTORY`, `RUMMAN_SALES`, `RUMMAN_PROCUREMENT`, `RUMMAN_FINANCE`. Dedupe publish pakai header `Nats-Msg-Id` (= `event_id`), konsumen wajib idempotent.
 
 ---
 
-## Technical Highlights
+## Deployment tier
 
-- **Universal IAM** — Single JWT-based auth across all services (Mangosteen)
-- **ACID Inventory** — Postgres triggers for stock consistency, sync-first design
-- **Full-Text Search** — PostgreSQL ILIKE + GIN trigram indexes (pg_trgm)
-- **Zero ORM** — Raw SQL with migration-based schema management
-- **Zero-Warning Rust** — Granate compiles clean with strict lints
-- **Lightweight** — Go services idle at ~15MB RAM, Rust at ~8MB, Python/Granian at ~40MB
-- **Server Kentang** — Runs on VPS 1GB RAM or Raspberry Pi. No Kafka/RabbitMQ needed
-- **Orchestration** — `lemon dev` starts entire core stack with one command
-
----
-
-## Design Philosophy
-
-**Sync over async.** Data consistency before performance theater.
-
-**Raw SQL over ORM.** No magic queries. No N+1 surprises.
-
-**API-first.** Every service exposes REST APIs. Build your own frontend — ours (Pome) is just a reference implementation.
-
-**Modular, not monolithic.** Run only what you need. Minimum stack: Mangosteen + Salak = auth + inventory.
-
-**Append-only.** Corrections via adjustment entries, never deletes.
+| Tier | Service |
+| :--- | :--- |
+| Minimal | sanca + salak (auth + stok) |
+| + Penjualan | orange |
+| + Pembelian | belimbing |
+| + Keuangan | lime |
+| + Katalog | granate |
+| Infra dev | jambu (NATS, Loki, Postgres) |
 
 ---
 
-## Repositories
+## Repositori
 
 | Service | Repository |
 | :--- | :--- |
-| Mangosteen (Auth) | [github.com/wandyirawan/mangosteen](https://github.com/wandyirawan/mangosteen) |
-| Salak (Inventory) | [github.com/wandyirawan/salak](https://github.com/wandyirawan/salak) |
-| Orange (Sales) | [github.com/wandyirawan/orange](https://github.com/wandyirawan/orange) |
-| Lime (Accounting) | [github.com/wandyirawan/lime](https://github.com/wandyirawan/lime) |
-| Lemon (Orchestrator) | [github.com/wandyirawan/lemon](https://github.com/wandyirawan/lemon) |
-| Granate (CMS) | [github.com/wandyirawan/granate](https://github.com/wandyirawan/granate) |
-| Pome (Backoffice) | [github.com/wandyirawan/pome](https://github.com/wandyirawan/pome) |
-| Duwet (Warehouse TUI) | [github.com/wandyirawan/duwet](https://github.com/wandyirawan/duwet) |
-| Kelapa (E-commerce) | [github.com/wandyirawan/kelapa](https://github.com/wandyirawan/kelapa) |
+| sanca (IAM) | [wandyirawan/sanca](https://github.com/wandyirawan/sanca) |
+| salak (Inventory) | [wandyirawan/salak](https://github.com/wandyirawan/salak) |
+| lime (Finance) | [wandyirawan/lime](https://github.com/wandyirawan/lime) |
+| orange (Sales) | [wandyirawan/orange](https://github.com/wandyirawan/orange) |
+| belimbing (Procurement) | [wandyirawan/belimbing](https://github.com/wandyirawan/belimbing) |
+| granate (Katalog) | [wandyirawan/granate](https://github.com/wandyirawan/granate) |
+| pomace (Kit) | [wandyirawan/pomace](https://github.com/wandyirawan/pomace) |
+| jambu (Infra) | [wandyirawan/jambu](https://github.com/wandyirawan/jambu) |
+| pome (Backoffice) | [wandyirawan/pome](https://github.com/wandyirawan/pome) |
 
 ---
 
-## Quick Start
+## Mulai
+
+Tiap repo punya `AGENTS.md` (sumber kebenaran) dan `Makefile`. Pola dev service Rust:
 
 ```bash
-# Clone orchestrator (or clone individual services)
-git clone https://github.com/wandyirawan/lemon.git
-cd lemon
-uv sync
-
-# Start core dev stack (auth + inventory + sales + accounting)
-uv run lemon dev
-
-# Check status
-uv run lemon status
+make db        # postgres dev (compose)
+make migrate   # sqlx migrate run
+make dev       # cargo watch
+make test      # cargo test
 ```
 
-Or the manual way:
-
-```bash
-# Minimum viable stack: auth + inventory
-git clone https://github.com/wandyirawan/mangosteen.git
-git clone https://github.com/wandyirawan/salak.git
-cd mangosteen && make dev &
-cd salak && make dev &
-```
+Service yang belum punya `AGENTS.md`/scaffold: lihat tiket di repo masing-masing.
 
 ---
 
-## Project Milestones
+## Status
 
-### Phase 1: Foundation ✅
-- [x] Mangosteen — JWT auth (Go/Fiber)
-- [x] Salak — Inventory + stock triggers (Python/Granian)
-- [x] Granate — CMS + object storage (Rust/Axum)
-- [x] Pome — Backoffice dashboard (Bun/HTMX)
-- [x] Duwet — Warehouse TUI (Rust/Ratatui)
+Rewrite ke Rust sedang berjalan. Urutan pengerjaan ada di [#6](https://github.com/wandyirawan/rumman/issues/6); selisih dokumen (README/ROADMAP lama) dilacak di [#4](https://github.com/wandyirawan/rumman/issues/4).
 
-### Phase 2: Commerce 🚧
-- [x] Orange — Sales order lifecycle, invoicing
-- [x] Lime — Double-entry accounting, P&L
-- [x] Lemon — Service orchestrator CLI
-- [ ] Orange ↔ Salak stock reservation
-- [ ] Orange ↔ Lime invoice flow end-to-end
-- [ ] Pricing rules (COGS validation)
-
-### Phase 3: Storefront 🔜
-- [ ] Kelapa — E-commerce storefront (Elixir/Phoenix + Elm)
-- [ ] Multi-channel: POS, B2B, marketplace
-- [ ] Payment gateway integration (QRIS, e-wallets)
-
-### Phase 4: Production 🔜
-- [ ] Integration tests across all services
-- [ ] CI/CD pipeline
-- [ ] Production deployment guide (Docker Compose)
-- [ ] Monitoring & health dashboards
+Sudah jalan: **sanca** (IAM) dan **salak** (inventory + outbox event). Sedang dibangun: **lime** (ledger), **orange** (sales), **belimbing** (procurement), **granate** (katalog).
 
 ---
 
-**Rumman** — *رُمَّان. The fruit. The platform. Pick what you need.*
+**Rumman** — *رُمَّان. Buahnya. Platformnya. Pakai yang lo butuh.*
