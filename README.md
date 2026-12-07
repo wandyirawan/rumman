@@ -9,8 +9,8 @@ Kumpulan service independen: satu domain, satu database, satu pemilik data. Komu
 > Nama internal memakai nama buah. Nama platform: **Rumman**.
 
 **Baca dulu:**
-- [Premis & keputusan arsitektur (#3)](https://github.com/wandyirawan/rumman/issues/3)
-- [Peta kerja + critical path (#6)](https://github.com/wandyirawan/rumman/issues/6)
+- [Premis & keputusan arsitektur (#7)](https://github.com/wandyirawan/rumman/issues/7)
+- [Peta kerja + critical path (#8)](https://github.com/wandyirawan/rumman/issues/8)
 - [Procurement (P2P) wajib (#5)](https://github.com/wandyirawan/rumman/issues/5)
 
 ---
@@ -167,7 +167,7 @@ Service yang belum punya `AGENTS.md`/scaffold: lihat tiket di repo masing-masing
 
 ## Status
 
-Rewrite ke Rust sedang berjalan. Urutan pengerjaan ada di [#6](https://github.com/wandyirawan/rumman/issues/6); selisih dokumen (README/ROADMAP lama) dilacak di [#4](https://github.com/wandyirawan/rumman/issues/4).
+Rewrite ke Rust sedang berjalan. Urutan pengerjaan ada di [#8](https://github.com/wandyirawan/rumman/issues/8); selisih dokumen (README/ROADMAP lama) dilacak di [#4](https://github.com/wandyirawan/rumman/issues/4).
 
 Sudah jalan: **sanca** (IAM) dan **salak** (inventory + outbox event). Sedang dibangun: **lime** (ledger), **orange** (sales), **belimbing** (procurement), **granate** (katalog).
 
