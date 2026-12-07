@@ -2,6 +2,8 @@
 
 [![Powered by Rust](https://img.shields.io/badge/powered%20by-Rust-000000?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 
+> **Powered by Rust 🦀** — seluruh service inti (sanca, salak, lime, orange, belimbing, granate, pomace) ditulis dengan Rust.
+
 Kumpulan service independen: satu domain, satu database, satu pemilik data. Komunikasi lewat **REST** (sinkron) dan **event NATS JetStream** (asinkron). Tidak ada monolith, tidak ada frontend yang dipaksakan.
 
 > Nama internal memakai nama buah. Nama platform: **Rumman**.
