@@ -4,14 +4,16 @@
 > Jambu — Podman compose (dev) + native scripts (prod).
 > Lemon — Service orchestrator rewrite, no Docker dependency.
 > See: `rumman-infra-logging` skill for architecture details.
+> Bukti implementasi jambu (aktual per 2026-12-11): [`jambu/DONE.md`](https://github.com/wandyirawan/jambu/blob/infra/procurement-stream/DONE.md).
 
 | ID | Task | Project | Status |
 |----|------|---------|--------|
-| I1-1 | Compose + config (PG, Minio, NATS, Loki, Grafana, Vector) | Jambu | ⬜ |
-| I1-2 | Dev start script + OS detection lib | Jambu | ⬜ |
-| I1-3 | Prod native install scripts (6 services) | Jambu | ⬜ |
-| I1-4 | Lemon orchestrator implementation (up/down/status/setup) | Lemon | ⬜ |
-| I1-5 | Bersihkan Docker reference dari Lemon README | Lemon | ⬜ |
+| I1-1 | Compose + config — 9 service aktif: PG 17 (:5433), Garage v2.6 (S3 :3900, admin :3903, bucket `granate-media`), NATS 2.10 + JetStream (:4222/:8222, 5 stream domain), Loki 3.4 (:3100, retensi 7d), Alloy 1.22 (:12345, file→Loki), Grafana 11.6 (:3000), Caddy 2.11 (:80/:443, TLS internal `*.localhost`). Vector disabled (image tidak accessible) | Jambu | ✅ |
+| I1-2 | Dev start script + OS detection lib — `lib/detect.sh` (arch/ubuntu/debian/fedora/alpine) + `scripts/dev/start.sh` (auto podman/docker, copy `.env`) | Jambu | ✅ |
+| I1-3a | Prod native install scripts yang sudah ada: `postgresql.sh`, `nats.sh`, `nats-streams.sh`, `loki.sh`, `grafana.sh`, `alloy.sh` (+ `minio.sh`/`vector.sh` legacy) | Jambu | ✅ |
+| I1-3b | Prod native Garage + Caddy — `scripts/prod/garage.sh` & `caddy.sh` belum ada; prod tier belum setara dev (lihat `jambu/README.md` "Deploy Caddy native di prod adalah tiket terpisah") | Jambu | ⬜ |
+| I1-4 | Lemon orchestrator implementation (up/down/status/setup) — lihat [lemon#1](https://github.com/wandyirawan/lemon/issues/1) (6 blocker: port/dir/command services.toml, base_dir, setup `migrate.py`, exit code, branding, `__main__`) | Lemon | ⬜ |
+| I1-5 | Bersihkan Docker reference dari Lemon README — `grep -rniE "docker\|podman"` di `lemon/` = 0 hit; verifikasi ulang setelah lemon#1 merge | Lemon | ✅ |
 
 ## Phase I2: Log Gateway & Observability ⬜
 > Duku — Hono+Bun log gateway with strict redaction.
@@ -24,7 +26,7 @@
 | I2-3 | Log client helpers (1 file per Python/Go/Rust/TS) | Shared | ⬜ |
 | I2-4 | Orange pilot integration + E2E verify | Orange | ⬜ |
 | I2-5 | Salak + Lime log client integration | Salak, Lime | ⬜ |
-| I2-6 | Mangosteen + Granate + Pome log client | Multi | ⬜ |
+| I2-6 | sanca + Granate + Pome log client | Multi | ⬜ |
 | I2-7 | Pome dashboard: Duku query viewer | Pome | ⬜ |
 
 ## Phase 0: Pricing Foundation ✅
