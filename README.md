@@ -32,11 +32,9 @@ This document does not answer these yet. They are the brainstorm list.
    must sales and cash already work?
 4. Does Rust stay the foundation for every new service, or may
    each service pick its own stack as long as the contract is same?
-5. Where does product master data live? In granate as the catalog,
-   or are the CMS and the catalog separated again?
-6. Where does order management live? In orange as sales orders,
+5. Where does order management live? In orange as sales orders,
    or is it separated from invoicing and payment?
-7. What will Rumman deliberately never build?
+6. What will Rumman deliberately never build?
 
 ## Existing material
 
@@ -48,7 +46,11 @@ This list is only an inventory, so the brainstorm does not start blind:
 - `lime` — journal and ledger
 - `orange` — sales orders (still a scaffold)
 - `belimbing` — procurement from PO to GR (early phase)
-- `granate` — old CMS that now also holds the product catalog
+- `lengkeng` — new master data room: internal product and variant
+  SSOT, plus marketplace mapping (external SKU, title, price, and
+  category per channel). Small fruit, dense inside.
+- `granate` — content room (CMS): pages, blog, product content,
+  and media. It points at products by SKU. It never owns them.
 - `pomace` — shared kit for Rust services (config, auth, telemetry, event)
 - `jambu` — dev infrastructure (Postgres, NATS, observability)
 - `pome` — backoffice dashboard
