@@ -80,14 +80,16 @@ This list is only an inventory, so the brainstorm does not start blind:
 - `lime` — journal and ledger
 - `orange` — sales orders (still a scaffold)
 - `belimbing` — procurement from PO to GR (early phase)
-- `lengkeng` — master data room (planned, not built yet): internal
-  product and variant SSOT, plus marketplace mapping (external SKU,
-  title, price, and category per channel). Small fruit, dense inside.
+- `lengkeng` — master data room (v0 built, lite): internal product and
+  variant SSOT with SKUs, categories, units of measure, and warehouse
+  locations. Marketplace mapping (external SKU, title, price, and
+  category per channel) comes in a later phase. Small fruit, dense inside.
 - `granate` — content room (CMS): pages, blog, product content,
   and media. It points at products by SKU. It never owns them.
 - `pomace` — shared kit for Rust services (config, auth, telemetry, event)
 - `jambu` — dev infrastructure (Postgres, NATS, observability)
-- `pome` — backoffice dashboard
+- `pome` — stub backoffice dashboard for the Granate CMS, deferred
+  (not an active backoffice yet)
 
 ## How the old version is archived
 
